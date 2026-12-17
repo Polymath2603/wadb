@@ -213,6 +213,7 @@ func connect(opts runOptions) error {
 	if err != nil {
 		return err
 	}
+	disconnectGhostDevices(ctx, adbPath)
 	if opts.Device != "" {
 		if endpoint, parseErr := parseEndpoint(opts.Device); parseErr == nil {
 			results, connectErr := tryConnectEndpoints(ctx, adbPath, []mdns.Endpoint{endpoint}, false, opts.machineOutput())
@@ -283,6 +284,7 @@ func devices(opts runOptions) error {
 	if err != nil {
 		return err
 	}
+	disconnectGhostDevices(ctx, adbPath)
 
 	connected, err := adbDevices(ctx, adbPath)
 	if err != nil {
@@ -311,6 +313,23 @@ func devices(opts runOptions) error {
 		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\n", row.ID, row.Address, row.Status, row.Transport, row.Name, row.Instance)
 	}
 	return w.Flush()
+}
+
+func isMDNSGhostSerial(serial string) bool {
+	lower := strings.ToLower(serial)
+	return strings.Contains(serial, "_adb-tls-") && (strings.HasSuffix(lower, "._tcp") || strings.HasSuffix(lower, "._tcp."))
+}
+
+func disconnectGhostDevices(ctx context.Context, adbPath string) {
+	connected, err := adbDevices(ctx, adbPath)
+	if err != nil {
+		return
+	}
+	for _, device := range connected {
+		if isMDNSGhostSerial(device.Serial) {
+			_, _ = adb.Disconnect(ctx, adbPath, device.Serial)
+		}
+	}
 }
 
 func mergeManagedDevices(connected []adb.DeviceEntry, announced []mdns.Endpoint) []managedDevice {

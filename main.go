@@ -851,6 +851,7 @@ func run(opts runOptions) error {
 	if err != nil {
 		return err
 	}
+	disconnectGhostDevices(ctx, adbPath)
 
 	serviceName, err := pairing.GenerateServiceName()
 	if err != nil {
@@ -898,5 +899,7 @@ func run(opts runOptions) error {
 		return fmt.Errorf("paired successfully, but no _adb-tls-connect._tcp announce appeared within %s: %w\nsome Android builds delay this announce; retry with wadb connect, or run adb connect manually using the host and port shown in Wireless debugging", opts.ConnectTimeout, err)
 	}
 
-	return connectToEndpoints(ctx, adbPath, connEPs)
+	err = connectToEndpoints(ctx, adbPath, connEPs)
+	disconnectGhostDevices(ctx, adbPath)
+	return err
 }
