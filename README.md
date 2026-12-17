@@ -11,6 +11,21 @@ Connect an Android 11+ device over ADB Wi-Fi by scanning a QR code from your ter
 
 Same protocol as Android Studio's *Pair device using Wi-Fi*, but without launching the IDE — just run `wadb`, scan, done. After that first pairing, `wadb connect` brings the device back without a QR code.
 
+This is a fork of [LinDevHard/wadb](https://github.com/LinDevHard/wadb) with a small fix for ghost devices.
+
+On some setups, `adb devices` shows the same phone twice:
+
+```text
+10.238.209.180:43343                          device
+adb-0N14406I2210589E-njHuay._adb-tls-connect._tcp  device
+```
+
+The second line is a ghost entry. Android creates it from the mDNS announce name. It looks like a device, but it is not a connectable endpoint. It only clutters `adb devices` and can confuse tools that count devices.
+
+This fork detects serials that contain `_adb-tls-` and end in `._tcp`, then runs `adb disconnect` on them. It does this while `wadb devices`, `wadb connect`, and pairing run. The real device stays connected. You can also remove one by hand with `adb disconnect <ghost-serial>`.
+
+The change is small and does not change pairing or connection behavior.
+
 ![demo](docs/demo.gif)
 
 ## Install
